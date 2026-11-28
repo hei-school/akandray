@@ -3,6 +3,35 @@
 Une tontine entre amis, sans réunion et sans espèces, payée par Orange Money.
 Cette application suit le fichier « Akandray - Cahier des charges.pdf ».
 
+## Comment ce projet a été réalisé
+
+Ce projet a été entièrement développé par Claude Code (modèle Claude Opus 5.5) à partir du cahier des charges. Le dossier ne contenait au départ que le PDF.
+
+**Demande initiale, telle qu'elle a été tapée :**
+
+> Fais le développement logiciel du cahier de charges dans le dossier. Et montre moi le moyen de le mettre sur internet.
+
+**Durée : environ 17 minutes**, entre la demande et la livraison. Cette durée est estimée à partir des horodatages des fichiers, sur la même soirée :
+
+| Heure | Étape |
+|---|---|
+| ~19:38 | demande envoyée, lecture du PDF |
+| 19:39 | création de l'environnement Python |
+| 19:53 | derniers fichiers écrits |
+| ~19:55 | réponse finale |
+
+Ces 17 minutes couvrent :
+
+- la lecture du cahier des charges ;
+- le choix de l'architecture ;
+- l'écriture du code, des 16 tests automatiques et des traductions malgaches ;
+- la vérification visuelle dans le navigateur ;
+- les fichiers de déploiement et les explications pour la mise en ligne.
+
+Les demandes suivantes sont venues après : regrouper les instructions dans ce README, faire le commit, estimer le trafic supporté. Ce sont de petites retouches.
+
+Les traductions malgaches doivent encore être relues, et les intégrations Vola et SMS doivent être branchées : voir plus bas.
+
 **Technique :** Django 5 et PostgreSQL. Les pages sont fabriquées par le serveur : il n'y a pas de framework JavaScript à télécharger. Chaque page pèse 2 à 8 Ko compressés, ce qui convient à un téléphone avec une connexion lente. L'interface est en malgache (par défaut) et en français.
 
 ## Lancer en local
