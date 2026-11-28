@@ -24,7 +24,7 @@ $$ LANGUAGE plpgsql;
 def forwards(apps, schema_editor):
     if schema_editor.connection.vendor != "postgresql":
         return
-    schema_editor.execute(FUNC)
+    schema_editor.execute(FUNC, params=None)  # pas d'interpolation : le SQL contient des %
     for t in TABLES:
         schema_editor.execute(
             f"CREATE TRIGGER {t}_readonly BEFORE UPDATE OR DELETE ON {t} "
