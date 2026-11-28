@@ -1,0 +1,17 @@
+{% extends "ak/base.html" %}{% load ak %}
+{% block title %}{% t "Créer un compte" %} · Akandray{% endblock %}
+{% block content %}
+<h1>{% t "Créer un compte" %}</h1>
+<div class="card">
+<form method="post" novalidate>{% csrf_token %}
+  {% t "Votre nom" as l %}{% include "ak/_field.html" with f=form.name label=l %}
+  {% t "Adresse e-mail" as l %}{% include "ak/_field.html" with f=form.email label=l %}
+  {% t "Numéro Orange Money" as l %}{% t "C'est sur ce numéro que vous recevrez la cagnotte. Exemple : 032 12 345 67" as h %}{% include "ak/_field.html" with f=form.phone label=l help=h %}
+  {% t "Langue" as l %}{% include "ak/_field.html" with f=form.language label=l %}
+  {% t "Mot de passe" as l %}{% t "Au moins 8 caractères." as h %}{% include "ak/_field.html" with f=form.password label=l help=h %}
+  {% t "Mot de passe (encore une fois)" as l %}{% include "ak/_field.html" with f=form.password2 label=l %}
+  <button class="btn full">{% t "Créer mon compte" %}</button>
+</form>
+</div>
+<p>{% t "Déjà inscrit ?" %} <a href="{% url 'login' %}">{% t "Se connecter" %}</a></p>
+{% endblock %}

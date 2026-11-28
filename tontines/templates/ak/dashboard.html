@@ -1,0 +1,45 @@
+{% extends "ak/base.html" %}{% load ak %}
+{% block content %}
+<h1>{% t "Bonjour {name}" name=user.name %}</h1>
+
+{% if invitations %}
+<h2>{% t "Invitations reçues" %}</h2>
+{% for i in invitations %}
+<div class="card hl">
+  <h3>{{ i.tontine.name }}</h3>
+  <p class="small">{% t "{name} vous invite." name=i.tontine.treasurer.name %}
+    {% t "Cotisation minimale" %} : <strong>{{ i.tontine.min_contribution|ar }}</strong> {% t "par mois" %},
+    {{ i.tontine.size }} {% t "membres" %}, {{ i.tontine.size }} {% t "mois" %}.</p>
+  <div class="row">
+    <a class="btn sm ghost" href="{% url 'tontine' i.tontine.pk %}">{% t "Voir les détails" %}</a>
+  </div>
+</div>
+{% endfor %}
+{% endif %}
+
+<h2>{% t "Mes tontines" %}</h2>
+{% for r in rows %}
+<a href="{% url 'tontine' r.t.pk %}" style="text-decoration:none;color:inherit">
+<div class="card{% if r.due %} hl{% endif %}">
+  <div class="row" style="justify-content:space-between">
+    <h3>{{ r.t.name }}</h3>
+    {% include "ak/_status.html" with t=r.t %}
+  </div>
+  {% if r.t.status == "forming" %}
+    <p class="small muted">{% t "{n} membres sur {size}" n=r.members size=r.t.size %} · {% t "en attente des membres" %}</p>
+  {% elif r.t.status == "active" %}
+    {% if r.due %}
+      <p>{% t "À payer avant le" %} <strong>{% day r.deadline %}</strong> : <strong>{{ r.due|ar }}</strong></p>
+    {% else %}
+      <p class="small">✓ {% t "Vous êtes à jour pour ce mois. Merci !" %} <span class="muted">({% t "Prochaine date limite" %} : {% day r.deadline %})</span></p>
+    {% endif %}
+  {% endif %}
+</div>
+</a>
+{% empty %}
+<div class="card"><p class="muted">{% t "Vous ne faites encore partie d'aucune tontine." %}</p></div>
+{% endfor %}
+
+<a class="btn full" href="{% url 'tontine_create' %}">{% t "Créer une tontine" %}</a>
+<p class="small muted">{% t "Pour rejoindre une tontine, demandez au trésorier de vous inviter avec votre numéro ou votre e-mail : l'invitation apparaîtra ici." %}</p>
+{% endblock %}

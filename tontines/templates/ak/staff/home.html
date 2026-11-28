@@ -1,0 +1,74 @@
+{% extends "ak/base.html" %}{% load ak %}
+{% block title %}Gestion · Akandray{% endblock %}
+{% block content %}
+<h1>Gestion Akandray</h1>
+<p class="small muted">Espace réservé aux administrateurs. Chaque action est enregistrée définitivement à votre nom ; une erreur se corrige par une nouvelle opération. Comptes utilisateurs : <a href="{% url 'admin:tontines_user_changelist' %}">administration</a>.</p>
+<form method="post" action="{% url 'staff_tick' %}">{% csrf_token %}<button class="btn sm ghost">Lancer les tâches maintenant (tirages, rappels{% if vola_auto %}, Vola{% endif %})</button></form>
+
+<h2>1. Cotisations à vérifier ({{ pending|length }})</h2>
+<p class="small muted">{% if vola_auto %}Vola est interrogé automatiquement. Ne traitez ici que les cas restés en attente.{% else %}Mode manuel : vérifiez chaque référence dans le relevé Vola, puis confirmez avec le montant réellement reçu, ou rejetez.{% endif %}</p>
+{% for p in pending %}
+<div class="card">
+  <p><strong>{{ p.om_reference }}</strong> · {{ p.amount_declared|ar }} déclarés<br>
+  <span class="small">{{ p.member.name }} ({{ p.member.phone|phone }}) · {{ p.tontine.name }} · mois {{ p.round_no }} · déclaré le {{ p.declared_at|date:"d/m/Y H:i" }}</span></p>
+  <form method="post" action="{% url 'staff_payment' p.pk 'confirmer' %}" class="row">{% csrf_token %}
+    <input type="number" name="amount" value="{{ p.amount_declared }}" min="1" style="flex:1" aria-label="Montant reçu">
+    <input type="text" name="note" placeholder="Note (facultatif)" style="flex:2">
+    <button class="btn sm">Confirmer reçu</button>
+  </form>
+  <form method="post" action="{% url 'staff_payment' p.pk 'rejeter' %}" class="row">{% csrf_token %}
+    <input type="text" name="note" placeholder="Raison (ex. référence introuvable)" style="flex:3">
+    <button class="btn sm ghost">Rejeter</button>
+  </form>
+</div>
+{% empty %}<p class="muted">Rien à vérifier.</p>{% endfor %}
+
+<h2>2. Cagnottes à verser ({{ to_pay|length }})</h2>
+{% for pv in to_pay %}
+<div class="card hl">
+  <p><strong>{{ pv.tontine.name }}</strong> · mois {{ pv.draw.round_no }}<br>
+  Bénéficiaire : <strong>{{ pv.draw.beneficiary.name }}</strong> — <span class="om">{{ pv.draw.beneficiary.phone|phone }}</span></p>
+  <dl class="kv small">
+    <dt>Cotisations ({{ pv.items|length }})</dt><dd>{{ pv.gross|ar }}</dd>
+    <dt>Frais {{ pv.fee_percent }} %</dt><dd>− {{ pv.fee|ar }}</dd>
+    <dt>À envoyer</dt><dd class="big">{{ pv.net|ar }}</dd>
+  </dl>
+  {% if pv.blocked_reason %}
+    <div class="msg error">{{ pv.blocked_reason }}</div>
+  {% else %}
+  <form method="post" action="{% url 'staff_payout' pv.tontine.pk pv.draw.round_no %}">{% csrf_token %}
+    {% if pv.net %}<label>Référence Orange Money du transfert effectué</label>
+    <input type="text" name="reference" required minlength="6">{% endif %}
+    <button class="btn">Enregistrer le versement</button>
+  </form>
+  {% endif %}
+</div>
+{% empty %}<p class="muted">Aucun versement en attente.</p>{% endfor %}
+
+<h2>3. Rechercher une cotisation (correction)</h2>
+<form method="get" class="row"><input type="text" name="q" value="{{ q }}" placeholder="Référence" style="flex:1"><button class="btn sm">Chercher</button></form>
+{% for p in found %}
+<div class="card small">
+  <strong>{{ p.om_reference }}</strong> · {{ p.member.name }} · {{ p.tontine.name }} · mois {{ p.round_no }} · statut <span class="tag {{ p.status }}">{{ p.status }}</span>
+  {% for c in p.checks.all %}<br>— {{ c.created_at|date:"d/m/Y H:i" }} {{ c.get_result_display }} {{ c.amount|ar }} ({{ c.get_source_display }}{% if c.checked_by %}, {{ c.checked_by.name }}{% endif %}) {{ c.note }}{% endfor %}
+  {% if p.status == "confirmed" %}
+  <form method="post" action="{% url 'staff_payment' p.pk 'annuler' %}" class="row">{% csrf_token %}
+    <input type="text" name="note" required placeholder="Raison de l'annulation" style="flex:1"><button class="btn sm ghost">Annuler la confirmation</button></form>
+  {% elif p.status == "rejected" or p.status == "reversed" %}
+  <form method="post" action="{% url 'staff_payment' p.pk 'confirmer' %}" class="row">{% csrf_token %}
+    <input type="number" name="amount" value="{{ p.amount_declared }}" style="flex:1"><input type="text" name="note" required placeholder="Raison" style="flex:2"><button class="btn sm">Confirmer finalement</button></form>
+  {% endif %}
+</div>
+{% empty %}{% if q %}<p class="muted">Aucun résultat.</p>{% endif %}{% endfor %}
+
+<h2>4. Derniers versements</h2>
+{% for po in recent_payouts %}
+<details class="card small"><summary>{{ po.tontine.name }} · mois {{ po.round_no }} · {{ po.beneficiary.name }} · {{ po.net|ar }} · {{ po.current_reference }}</summary>
+  <form method="post" action="{% url 'staff_payout_correct' po.pk %}">{% csrf_token %}
+    <input type="text" name="reference" required placeholder="Nouvelle référence">
+    <input type="text" name="reason" required placeholder="Raison de la correction" style="margin-top:6px">
+    <button class="btn sm ghost">Corriger la référence</button>
+  </form>
+</details>
+{% empty %}<p class="muted">Aucun versement.</p>{% endfor %}
+{% endblock %}

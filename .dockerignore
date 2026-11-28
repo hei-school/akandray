@@ -1,0 +1,6 @@
+.venv
+db.sqlite3
+staticfiles
+*.pdf
+.env
+__pycache__

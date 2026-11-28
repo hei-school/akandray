@@ -1,0 +1,1 @@
+{% load ak %}{% if t.status == "forming" %}<span class="tag pending">{% t "En formation" %}</span>{% elif t.status == "active" %}<span class="tag active">{% t "En cours" %}</span>{% elif t.status == "finished" %}<span class="tag finished">{% t "Terminée" %}</span>{% else %}<span class="tag cancelled">{% t "Annulée" %}</span>{% endif %}

@@ -1,0 +1,32 @@
+{% extends "ak/base.html" %}{% load ak %}
+{% block title %}{% t "Activité" %} · Akandray{% endblock %}
+{% block content %}
+<h1>{% t "Activité de toutes les tontines" %}</h1>
+<p class="small muted">{% t "Tout ce qui se passe sur Akandray est visible ici, pour que chacun puisse constater que l'argent circule comme prévu. Les noms des tontines et des membres sont remplacés par des pseudonymes qui changent à chaque connexion." %}</p>
+<p class="small"><strong>{% day start %} → {% day end %}</strong></p>
+<div class="card">
+{% for e in events %}
+  {% ifchanged e.day %}<p class="small muted" style="margin:12px 0 0"><strong>{% day e.day %}</strong></p>{% endifchanged %}
+  <div class="ev">
+    <div class="ic">{% if e.kind == "creation" %}＋{% elif e.kind == "cotisation" %}↓{% elif e.kind == "tirage" %}★{% else %}↑{% endif %}</div>
+    <div class="small">
+      {% if e.kind == "creation" %}
+        {% t "Nouvelle tontine « {tontine} » : {size} membres, {amount} minimum par mois." tontine=e.tontine size=e.data.size amount=e.data.amount %}
+      {% elif e.kind == "cotisation" %}
+        {% t "{member} a cotisé {amount} dans « {tontine} »." member=e.member amount=e.data.amount tontine=e.tontine %}
+      {% elif e.kind == "tirage" %}
+        {% t "Tirage du mois {n} de « {tontine} » : {member} reçoit la cagnotte." n=e.data.round tontine=e.tontine member=e.member %}
+      {% else %}
+        {% t "Versement à {member} (« {tontine} », mois {n}) : cagnotte {gross}, frais {fee} ({pct} %), versé {amount}." member=e.member tontine=e.tontine n=e.data.round gross=e.data.gross fee=e.data.fee pct=e.data.pct amount=e.data.net %}
+      {% endif %}
+    </div>
+  </div>
+{% empty %}
+  <p class="muted">{% t "Rien sur cette période." %}</p>
+{% endfor %}
+</div>
+<div class="row" style="justify-content:space-between">
+  {% if page > 0 %}<a class="btn sm ghost" href="?p={{ page|add:'-1' }}">← {% t "Plus récent" %}</a>{% else %}<span></span>{% endif %}
+  {% if has_older %}<a class="btn sm ghost" href="?p={{ page|add:'1' }}">{% t "Plus ancien" %} →</a>{% endif %}
+</div>
+{% endblock %}

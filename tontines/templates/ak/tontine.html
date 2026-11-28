@@ -1,0 +1,154 @@
+{% extends "ak/base.html" %}{% load ak %}
+{% block title %}{{ t.name }} · Akandray{% endblock %}
+{% block content %}
+<div class="row" style="justify-content:space-between"><h1>{{ t.name }}</h1>{% include "ak/_status.html" %}</div>
+<div class="card">
+  <dl class="kv">
+    <dt>{% t "Cotisation minimale" %}</dt><dd>{{ t.min_contribution|ar }} / {% t "mois" %}</dd>
+    <dt>{% t "Membres" %}</dt><dd>{{ members|length }} / {{ t.size }}</dd>
+    <dt>{% t "Trésorier" %}</dt><dd>{{ t.treasurer.name }}</dd>
+    <dt>{% t "Frais d'Akandray" %}</dt><dd>{{ t.fee_percent }} % {% t "de chaque cagnotte" %}</dd>
+  </dl>
+</div>
+
+{% if t.status == "cancelled" %}
+<div class="msg error">{% t "Cette tontine a été annulée : elle n'était pas complète à la première date limite. Aucune cotisation n'a été demandée." %}</div>
+{% endif %}
+
+{# ------------------------------------------------ formation #}
+{% if t.status == "forming" %}
+<div class="card hl">
+  <p><strong>{% t "{n} membres sur {size}" n=members|length size=t.size %}</strong> — {% t "la tontine démarre dès qu'elle est complète." %}</p>
+  <p class="small muted">{% t "Elle doit être complète avant le {date}, sinon elle sera annulée." date=t.first_deadline|date:"d/m/Y" %}</p>
+</div>
+<h2>{% t "Invitations" %}</h2>
+{% if is_treasurer %}<p class="small muted">{% t "Vous seul pouvez faire entrer un invité qui a accepté, tant qu'il reste des places." %}</p>{% endif %}
+<div class="card">
+<table>
+{% for i in invitations %}
+<tr>
+  <td>{% if i.responded_by %}{{ i.responded_by.name }}<br>{% endif %}<span class="small muted">{{ i.masked_contact }}</span></td>
+  <td class="n">
+    {% if i.membership %}<span class="tag confirmed">{% t "Membre" %}</span>
+    {% elif i.response == "accepted" %}
+      <span class="tag pending">{% t "A accepté" %}</span>
+      {% if is_treasurer and places_left > 0 %}
+      <form method="post" action="{% url 'admit' t.pk i.pk %}">{% csrf_token %}<button class="btn sm">{% t "Faire entrer" %}</button></form>
+      {% endif %}
+    {% elif i.response == "refused" %}<span class="tag rejected">{% t "A refusé" %}</span>
+    {% else %}<span class="tag">{% t "Pas encore répondu" %}</span>{% endif %}
+  </td>
+</tr>
+{% endfor %}
+</table>
+</div>
+{% endif %}
+
+{# ------------------------------------------------ payer #}
+{% if t.status == "active" and current %}
+<h2 id="payer">{% t "Ma cotisation" %}</h2>
+<div class="card{% if due %} hl{% endif %}">
+  {% if due %}
+    <p>{% t "À payer avant le" %} <strong>{% day current_deadline %}</strong></p>
+    <p class="big">{{ due|ar }}</p>
+  {% else %}
+    <p>✓ {% t "Vous êtes à jour pour ce mois. Merci !" %}</p>
+    <p class="small muted">{% t "Vous pouvez quand même verser plus : tout ce qui est versé ce mois-ci va dans la cagnotte du mois." %}</p>
+  {% endif %}
+  <ol class="steps">
+    <li>{% t "Envoyez l'argent par Orange Money à Akandray :" %}<br><span class="om">{{ om_number }}</span></li>
+    <li>{% t "Orange vous envoie un SMS avec la référence de la transaction." %}</li>
+    <li>{% t "Saisissez ici le montant envoyé et cette référence :" %}</li>
+  </ol>
+  <form method="post" action="{% url 'declare_payment' t.pk %}">{% csrf_token %}
+    <label for="id_amount">{% t "Montant envoyé (Ar)" %}</label>
+    <input type="number" name="amount" id="id_amount" min="1" inputmode="numeric" required value="{{ payment_form.amount.value }}">
+    <label for="id_reference">{% t "Référence de la transaction" %}</label>
+    <input type="text" name="reference" id="id_reference" required minlength="6" maxlength="40" autocomplete="off" autocapitalize="characters" placeholder="ex. MP261201.1234.A12345">
+    <button class="btn full">{% t "Enregistrer mon paiement" %}</button>
+  </form>
+  <p class="small muted">{% t "Akandray vérifie que l'argent est bien arrivé (jusqu'à un jour). Vous recevrez un SMS de confirmation." %}</p>
+</div>
+{% endif %}
+
+{# ------------------------------------------------ calendrier #}
+{% if t.status != "forming" and t.status != "cancelled" %}
+<h2>{% t "Calendrier et cagnottes" %}</h2>
+<p class="small muted">{% t "Tout est visible par tous les membres : vous pouvez vérifier que chaque cagnotte versée correspond aux cotisations, moins les frais." %}</p>
+{% for r in rounds %}
+<div class="card{% if r.is_current %} hl{% endif %}">
+  <div class="row" style="justify-content:space-between">
+    <h3>{% t "Mois {n}" n=r.no %} · {% day r.deadline %}</h3>
+    {% if r.payout %}<span class="tag confirmed">{% t "Versée" %}</span>
+    {% elif r.draw %}<span class="tag pending">{% t "Tirée au sort" %}</span>
+    {% elif r.is_current %}<span class="tag active">{% t "En cours" %}</span>
+    {% else %}<span class="tag finished">{% t "À venir" %}</span>{% endif %}
+  </div>
+  {% if r.draw %}
+    <p>🎉 {% t "Bénéficiaire" %} : <strong>{{ r.draw.beneficiary.name }}</strong>
+      <span class="small muted">({% t "tiré au sort parmi {n} membres" n=r.draw.eligible|length %})</span></p>
+  {% elif not r.past %}
+    <p class="small muted">{% t "Le bénéficiaire sera tiré au sort à la date limite, parmi ceux qui n'ont pas encore reçu la cagnotte." %}</p>
+  {% endif %}
+
+  {% if r.payout %}
+  <dl class="kv small">
+    <dt>{% t "Cotisations reversées" %}</dt><dd>{{ r.payout.gross|ar }}</dd>
+    <dt>{% t "Frais d'Akandray" %} ({{ r.payout.fee_percent }} %)</dt><dd>− {{ r.payout.fee|ar }}</dd>
+    <dt>{% t "Versé au bénéficiaire" %}</dt><dd>{{ r.payout.net|ar }}</dd>
+    <dt>{% t "Référence Orange Money" %}</dt><dd>{{ r.payout.current_reference }}</dd>
+    <dt>{% t "Réception" %}</dt><dd>{% if r.payout.confirmation %}✓ {% t "confirmée" %}{% else %}{% t "pas encore confirmée" %}{% endif %}</dd>
+  </dl>
+  {% if r.payout.corrections.all %}<p class="small muted">{% t "Référence corrigée par Akandray" %} ({% t "ancienne" %} : {{ r.payout.om_reference }}).</p>{% endif %}
+  {% if r.items_total != r.payout.gross %}<div class="msg error">{% t "Attention : le total ne correspond pas. Contactez Akandray." %}</div>{% endif %}
+  {% if r.payout.beneficiary_id == user.pk and not r.payout.confirmation %}
+  <form method="post" action="{% url 'confirm_receipt' t.pk r.payout.pk %}">{% csrf_token %}
+    <button class="btn full">{% t "J'ai bien reçu {amount}" amount=r.payout.net %}</button></form>
+  {% endif %}
+  {% endif %}
+
+  {% if r.payments %}
+  <details{% if r.is_current %} open{% endif %}><summary class="small">{% t "Cotisations du mois" %} ({{ r.payments|length }})</summary>
+  <table class="small">
+    {% for p in r.payments %}
+    <tr>
+      <td>{{ p.member.name }}<br><span class="muted">{% day p.declared_at %}{% if p.payout_item and p.payout_item.payout.round_no != r.no %} · {% t "reversée au mois {n}" n=p.payout_item.payout.round_no %}{% endif %}</span></td>
+      <td class="n">{% if p.status == "confirmed" %}{{ p.confirmed_amount|ar }}{% else %}{{ p.amount_declared|ar }}{% endif %}<br>
+        {% if p.status == "confirmed" %}<span class="tag confirmed">{% t "reçue" %}</span>
+        {% elif p.status == "pending" %}<span class="tag pending">{% t "en vérification" %}</span>
+        {% elif p.status == "rejected" %}<span class="tag rejected">{% t "non trouvée" %}</span>
+        {% else %}<span class="tag reversed">{% t "annulée" %}</span>{% endif %}</td>
+    </tr>
+    {% if p.member_id == user.pk and p.status == "rejected" %}<tr><td colspan="2" class="small muted">{% t "Nous n'avons pas trouvé ce paiement. Vérifiez la référence et contactez Akandray si besoin." %}{% if p.last_check.note %} ({{ p.last_check.note|tr:lang }}){% endif %}</td></tr>{% endif %}
+    {% endfor %}
+    <tfoot><tr><td>{% t "Total reçu ce mois" %}</td><td class="n">{{ r.confirmed_total|ar }}</td></tr></tfoot>
+  </table>
+  </details>
+  {% endif %}
+</div>
+{% endfor %}
+
+<div class="card small">
+  <dl class="kv">
+    <dt>{% t "Total versé aux membres" %}</dt><dd>{{ total_paid_out|ar }}</dd>
+    <dt>{% t "Total des frais d'Akandray" %}</dt><dd>{{ total_fees|ar }}</dd>
+  </dl>
+</div>
+
+<h2>{% t "Membres" %}</h2>
+<div class="card">
+<table>
+{% for s in standing %}
+<tr><td>{{ s.m.name }}{% if s.m.pk == t.treasurer_id %} <span class="small muted">({% t "trésorier" %})</span>{% endif %}</td>
+<td class="n">{% if s.won %}<span class="tag">{% t "a reçu la cagnotte" %}</span>{% endif %}
+{% if s.late %}<span class="tag pending">{% t "à régulariser" %} : {{ s.late|ar }}</span>{% endif %}</td></tr>
+{% endfor %}
+</table>
+</div>
+{% endif %}
+
+{% if t.status == "forming" %}
+<h2>{% t "Membres" %}</h2>
+<div class="card"><table>{% for m in members %}<tr><td>{{ m.name }}{% if m.pk == t.treasurer_id %} <span class="small muted">({% t "trésorier" %})</span>{% endif %}</td></tr>{% endfor %}</table></div>
+{% endif %}
+{% endblock %}

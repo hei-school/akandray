@@ -1,0 +1,16 @@
+{% extends "ak/base.html" %}{% load ak %}
+{% block title %}{% t "Connexion" %} · Akandray{% endblock %}
+{% block content %}
+<h1>{% t "Bienvenue sur Akandray" %}</h1>
+<p class="muted">{% t "La tontine entre amis, sans se réunir et sans espèces : chacun cotise par Orange Money, et chaque mois un membre tiré au sort reçoit la cagnotte." %}</p>
+<div class="card">
+<form method="post" novalidate>{% csrf_token %}
+  {% for e in form.non_field_errors %}<div class="msg error">{{ e|tr:lang }}</div>{% endfor %}
+  {% t "E-mail ou numéro de téléphone" as l1 %}{% include "ak/_field.html" with f=form.identifier label=l1 %}
+  {% t "Mot de passe" as l2 %}{% include "ak/_field.html" with f=form.password label=l2 %}
+  <button class="btn full">{% t "Se connecter" %}</button>
+</form>
+</div>
+<p>{% t "Pas encore de compte ?" %} <a href="{% url 'signup' %}">{% t "Créer un compte" %}</a></p>
+<p class="small muted">{% t "Mot de passe oublié ? Contactez Akandray : un administrateur vous aidera." %}</p>
+{% endblock %}

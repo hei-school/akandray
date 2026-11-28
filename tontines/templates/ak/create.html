@@ -1,0 +1,19 @@
+{% extends "ak/base.html" %}{% load ak %}
+{% block title %}{% t "Créer une tontine" %} · Akandray{% endblock %}
+{% block content %}
+<h1>{% t "Créer une tontine" %}</h1>
+<p class="muted small">{% t "Vous en serez le trésorier : vous invitez vos amis et vous acceptez leur entrée. Vous cotisez comme les autres et pouvez être tiré au sort. Vous ne touchez pas à l'argent : c'est Akandray qui reçoit les cotisations et verse la cagnotte." %}</p>
+<div class="card">
+<form method="post" novalidate>{% csrf_token %}
+  {% t "Nom de la tontine" as l %}{% include "ak/_field.html" with f=form.name label=l %}
+  {% t "Cotisation minimale par mois (Ar)" as l %}{% t "Chaque membre verse au moins ce montant chaque mois. Il peut verser plus." as h %}{% include "ak/_field.html" with f=form.min_contribution label=l help=h %}
+  {% t "Première date limite de cotisation" as l %}{% t "Ensuite, une date limite le même jour chaque mois. La tontine doit être complète avant cette date, sinon elle est annulée." as h %}{% include "ak/_field.html" with f=form.first_deadline label=l help=h %}
+  {% t "Nombre de membres (vous compris)" as l %}{% t "La tontine dure autant de mois qu'il y a de membres. Frais d'Akandray : 5 % de chaque cagnotte pour 5 membres, 6 % pour 6 membres… jusqu'à 10 % pour 10 membres." as h %}{% include "ak/_field.html" with f=form.size label=l help=h %}
+  {% t "Personnes à inviter" as l %}{% t "Un numéro de téléphone ou une adresse e-mail par ligne. Invitez au moins autant de personnes qu'il reste de places : vous ne pourrez plus inviter personne ensuite." as h %}{% include "ak/_field.html" with f=form.invitations label=l help=h %}
+  <label class="check">{{ form.confirm }} {% t "J'ai compris que le nom, la cotisation minimale, le nombre de membres et les invitations ne pourront plus être modifiés." %}</label>
+  {% if form.confirm.errors %}<ul class="errorlist"><li>{% t "Cochez cette case pour continuer." %}</li></ul>{% endif %}
+  <button class="btn full">{% t "Créer la tontine et envoyer les invitations" %}</button>
+</form>
+</div>
+<script>document.getElementById("id_first_deadline").min="{{ min_date }}";</script>
+{% endblock %}

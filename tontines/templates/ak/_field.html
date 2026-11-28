@@ -1,0 +1,4 @@
+{% load ak %}<label for="id_{{ f.name }}">{{ label }}</label>
+{{ f }}
+{% if help %}<p class="help">{{ help }}</p>{% endif %}
+{% if f.errors %}<ul class="errorlist">{% for e in f.errors %}<li>{{ e|tr:lang }}</li>{% endfor %}</ul>{% endif %}

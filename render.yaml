@@ -1,0 +1,55 @@
+# Blueprint Render : site web + base PostgreSQL + tâche planifiée toutes les 10 minutes.
+# Render → New → Blueprint → choisir ce dépôt GitHub.
+envVarGroups:
+  - name: akandray-settings
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DEBUG
+        value: "false"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SMS_BACKEND
+        value: console        # passer à "orange" une fois les identifiants Orange obtenus
+      - key: VOLA_BACKEND
+        value: manual         # passer à "http" une fois l'accès à l'API Vola obtenu
+      - key: AKANDRAY_OM_NUMBER
+        sync: false           # numéro Orange Money d'Akandray, demandé à la création
+      - key: SITE_URL
+        sync: false           # ex. https://akandray.onrender.com
+
+services:
+  - type: web
+    name: akandray
+    runtime: python
+    region: frankfurt
+    plan: starter             # le plan gratuit s'endort : premier chargement très lent
+    buildCommand: ./build.sh
+    startCommand: gunicorn config.wsgi --workers 3 --timeout 30
+    healthCheckPath: /healthz
+    envVars:
+      - fromGroup: akandray-settings
+      - key: DATABASE_URL
+        fromDatabase:
+          name: akandray-db
+          property: connectionString
+
+  - type: cron
+    name: akandray-tick
+    runtime: python
+    region: frankfurt
+    schedule: "*/10 * * * *"
+    buildCommand: pip install -r requirements.txt
+    startCommand: python manage.py akandray_tick
+    envVars:
+      - fromGroup: akandray-settings
+      - key: DATABASE_URL
+        fromDatabase:
+          name: akandray-db
+          property: connectionString
+
+databases:
+  - name: akandray-db
+    region: frankfurt
+    plan: basic-256mb
+    postgresMajorVersion: "16"

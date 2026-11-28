@@ -1,0 +1,36 @@
+{% extends "ak/base.html" %}{% load ak %}
+{% block content %}
+<h1>{{ t.name }}</h1>
+{% include "ak/_status.html" %}
+<div class="card">
+  <dl class="kv">
+    <dt>{% t "Trésorier" %}</dt><dd>{{ t.treasurer.name }}</dd>
+    <dt>{% t "Cotisation minimale" %}</dt><dd>{{ t.min_contribution|ar }} / {% t "mois" %}</dd>
+    <dt>{% t "Membres" %}</dt><dd>{{ t.size }}</dd>
+    <dt>{% t "Durée" %}</dt><dd>{{ t.size }} {% t "mois" %}</dd>
+    <dt>{% t "Première date limite" %}</dt><dd>{% day t.first_deadline %}</dd>
+    <dt>{% t "Frais d'Akandray" %}</dt><dd>{{ t.fee_percent }} %</dd>
+  </dl>
+</div>
+<details class="card"><summary>{% t "Comment ça marche ?" %}</summary>
+<ol class="steps small">
+  <li>{% t "Chaque mois, avant la date limite, vous envoyez au moins la cotisation minimale par Orange Money au numéro d'Akandray, puis vous saisissez la référence du SMS dans l'application." %}</li>
+  <li>{% t "À chaque date limite, Akandray tire au sort un membre qui n'a pas encore reçu la cagnotte. Personne ne peut connaître ni choisir le bénéficiaire à l'avance." %}</li>
+  <li>{% t "Le bénéficiaire reçoit tout ce qui a été cotisé ce mois-là, moins les frais, sur son Orange Money." %}</li>
+  <li>{% t "Chaque membre reçoit la cagnotte une fois et une seule. Tous les membres voient toutes les cotisations et tous les versements." %}</li>
+</ol>
+</details>
+
+{% if inv.response == "" and t.status == "forming" %}
+<div class="row">
+  <form method="post" action="{% url 'invitation_respond' inv.pk 'oui' %}" style="flex:1">{% csrf_token %}<button class="btn full">{% t "J'accepte" %}</button></form>
+  <form method="post" action="{% url 'invitation_respond' inv.pk 'non' %}" style="flex:1">{% csrf_token %}<button class="btn ghost full">{% t "Je refuse" %}</button></form>
+</div>
+{% elif inv.response == "accepted" and t.status == "forming" %}
+<div class="msg success">{% t "Vous avez accepté. Le trésorier doit maintenant valider votre entrée." %}</div>
+{% elif inv.response == "refused" %}
+<p class="muted">{% t "Vous avez refusé cette invitation." %}</p>
+{% else %}
+<p class="muted">{% t "Cette tontine n'accepte plus de nouveaux membres." %}</p>
+{% endif %}
+{% endblock %}
