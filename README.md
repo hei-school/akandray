@@ -2,6 +2,7 @@
 
 Une tontine entre amis, sans réunion et sans espèces, payée par Orange Money.
 Cette application suit le fichier « Akandray - Cahier des charges.pdf ».
+Le diagramme d'architecture de la solution est dans « Akandray - Architecture.pdf ».
 
 ## Comment ce projet a été réalisé
 
