@@ -3,5 +3,5 @@ Django==5.1.4
 gunicorn==23.0.0
 psycopg==3.2.13
 psycopg-binary==3.2.13
-requests==2.32.3
+requests==2.33.0
 whitenoise==6.8.2
